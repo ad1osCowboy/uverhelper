@@ -30,6 +30,7 @@ flowchart TD
 | support_workflow.py | 保留旧工单的读取和兼容入口，导出 run_mdl |
 | mdl_workflow.py | 协调每轮工作、任务切换、错误处理和提交 |
 | llm_engine.py | 调用 deepseek-v4-pro，校验抽取结果、回复块和措辞选项 |
+| password_help.py | 按机型生成飞机 Wi-Fi、导出工具 CMD 或澄清问题的双语回复；在最终发送时读取对应配置值 |
 | context_manager.py | 保存事实及原文证据，按会话版本提交 SQLite 事务 |
 | state_manager.py | 保存任务状态、节点和等待验证的条件 |
 | diagnostic_engine.py | 加载注册表，验证引用，执行 BDU 并检测循环 |
@@ -88,3 +89,24 @@ mdl_sessions 保存当前会话版本。mdl_turns 按会话和回合保存记录
 | 已同步但下载无反应 | 提供现场导出或人工支持 |
 
 生产后端和独立 Caddy 代理均已启动，生产 /ask 已用合成问题验证。公网浏览器通过 S220 英文多轮、新对话后中文提问及 S400E 图片追问。390 像素浏览器视口内可以提交并收到回复，页面内容宽度为 390 像素。仍需现场确认实际导出文件、内容和对应架次。本次未使用开发者账号执行完整纠错归档回归。进入不受诊断树覆盖的任务时，知识库引用仍须按问题逐项验证。
+
+<a id="s220-password-fix"></a>
+
+## 11 月 30 日补丁 · S220 密码追问
+
+**复现**　S220 客户走到 Wi-Fi 导出步骤后询问飞机 Wi-Fi 或工具 CMD 密码，旧回复会重发工具链接、导出步骤和保存确认。迁移到 MDL 时遗漏了旧入口的两类密码追问。模型可以识别这是追问，但输出端没有对应内容，于是再次发送当前 ACTION 的完整文本。
+
+**修复位置**　`llm_engine.py` 区分 `aircraft_wifi_password`、`export_tool_password`、`which_password`。`mdl_workflow.py` 保留当前操作和等待确认的条件；如果需要澄清，只在本会话记录 `password_choice_pending`。客户接着说“无线的”或“CMD”即可选定。已确认的适用机型由 `password_help.py` 选择对应回复；`uvhelper_web.py` 在写完问答历史后，将占位符替换成服务端配置值。
+
+**回归方法**　使用同一个会话完成下列六轮。核对实际返回值时与测试环境配置比较，报告仅记录是否匹配。
+
+| 回合 | 客户消息或动作 | 预期 |
+| --- | --- | --- |
+| 1 | S220 直连飞机 Wi-Fi 导出，无 UVER 和尾插 | 进入 `S200_WIFI` |
+| 2 | “What's the Wi-Fi password for connecting to the drone?” | 回复飞机 Wi-Fi 默认值 |
+| 3 | “What's the password for the log export tool in CMD?” | 回复工具默认值，提醒保留末尾英文句号 |
+| 4 | 已提及两种密码，客户问该用哪一个 | 只追问指飞机 Wi-Fi 还是工具 CMD |
+| 5 | “无线的” | 用中文回复飞机 Wi-Fi 默认值 |
+| 6 | “日志文件已经保存到我的电脑了。” | 原任务进入 `resolved` |
+
+隔离副本和生产 `/ask` 均通过这六轮真实模型对话；原有 8 个自动化测试方法通过。设备能否用默认值连接、工具能否导出对应架次，仍需现场验证。
