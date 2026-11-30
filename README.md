@@ -1,13 +1,28 @@
 # UverHelper
 
-UverHelper 是面向 UVER 客户的售后助手。当前重点是引导客户把无人机或机库日志下载到电脑，并在导出受阻时提供下一步。
+UverHelper 帮助海外客户用中文或英文把飞机、机库日志下载到电脑。它会记住客户已经确认的型号、可用连接和操作结果，再决定下一步。
 
-| 文档 | 内容 |
+## 当前进度 · 2026-11-30
+
+**已上线 MDL v1。** 客户消息进入统一诊断循环。DeepSeek V4 Pro 理解自然语言，SQLite 按会话保存事实和进度，日志诊断树用 34 个二元判断、23 个操作节点和两个终点驱动对话。客户说没有 UVER 或尾插后，系统会沿仍然适用的路径继续；客户明确修正条件时可以重新选路。
+
+**最近一次修复**处理了 S220 导出中途询问密码时重复发送整段说明的问题。客户可以分别问飞机 Wi-Fi 或工具 CMD 密码，也可以在澄清后只回复“无线的”，然后继续当前导出任务。
+
+| 验证范围 | 最近结果 |
 | --- | --- |
-| [日志导出决策树](docs/log-export.md) | UVER 下载、飞机本地导出、经机库导出，以及失败后的分流 |
-| [English log export guide](docs/log-export-en.md) | 可单独审阅和分享的英文客户指引 |
-| [项目进度与回归清单](docs/project-status.md) | 11 月迭代记录、能力覆盖、已知缺陷和验收条件 |
+| 架构升级 | 8 个自动化测试方法通过；5 个真实模型场景共 13 轮命中预期节点 |
+| 密码追问修复 | 隔离副本和生产接口分别通过 6 轮真实对话，覆盖两种密码、指代澄清和完成导出 |
+| 客户网页 | 已验证英文多轮、中文新对话、S400E 接口图片和 390 像素宽度下的发送与显示 |
+| 待验收 | 现场导出文件与故障架次核对；开发者中心从纠错到归档再检索的完整流程 |
 
-设备日志工具见 [Device Log Download Tool v1.2.0](https://github.com/ad1osCowboy/uverhelper-downloads/releases/tag/device-log-tool-v1.2.0)。发布说明记录了新增 S400 A311D V3 日志导出工具。
+## 维护入口
 
-本仓库当前记录项目进度与操作文档。应用源码和开源许可留待后续确认。英文指引可作为未来客户文档入口。私有仓库链接仅对已获访问权限的读者有效。
+| 想了解什么 | 从哪里开始 |
+| --- | --- |
+| 项目演进、当前能力、待验收项 | [项目进度与回归清单](docs/project-status.md) |
+| 一条消息经过哪些模块、如何定位错误、如何新增诊断树 | [MDL 架构、模块职责与 Trace 示例](docs/mdl-architecture-v1.md) |
+| S220 密码追问为什么重复、怎样复测 | [修复记录与六轮回归用例](docs/mdl-architecture-v1.md#s220-password-fix) |
+| 飞机直连、经机库、UVER 平台各自怎么导出日志 | [中文日志导出决策树](docs/log-export.md) · [English log export guide](docs/log-export-en.md) |
+| 设备日志下载工具及版本说明 | [Device Log Download Tool v1.2.0](https://github.com/ad1osCowboy/uverhelper-downloads/releases/tag/device-log-tool-v1.2.0) |
+
+这个公开仓库用于项目交接、架构说明和客户指引。当前运行的应用源码、设备配置和客户会话由部署环境管理。
